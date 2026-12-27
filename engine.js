@@ -306,16 +306,19 @@ function auditCiscoConfig(rawText) {
     const accessWithPortSec = accessPorts.filter((ifc) =>
       ifc.lines.some((l) => /^switchport\s+port-security/i.test(l.text))
     );
+    const accessMissingPortSec = accessPorts.filter(
+      (ifc) => !ifc.lines.some((l) => /^switchport\s+port-security/i.test(l.text))
+    );
     check({
       id: "L2-3.2",
       cis: "CIS L2-2",
       category: "Layer 2 Security",
       severity: "HIGH",
       title: "Áp dụng Port Security trên các cổng truy cập (chống MAC Flooding / cắm thiết bị lạ)",
-      condition: accessPorts.length === 0 || accessWithPortSec.length > 0,
-      detailPass: `Đã áp dụng Port Security trên ${accessWithPortSec.length}/${accessPorts.length} cổng access hoạt động.`,
-      detailFail: `Phát hiện ${accessPorts.length} cổng access đang hoạt động nhưng chưa có cổng nào bật Port Security.`,
-      evidence: accessPorts.slice(0, 6).map((ifc) => `Line ${ifc.lineNo}: interface ${ifc.name}`),
+      condition: accessPorts.length === 0 || accessMissingPortSec.length === 0,
+      detailPass: `Đã áp dụng Port Security trên toàn bộ ${accessWithPortSec.length}/${accessPorts.length} cổng access hoạt động.`,
+      detailFail: `Còn ${accessMissingPortSec.length}/${accessPorts.length} cổng access đang hoạt động chưa bật Port Security.`,
+      evidence: accessMissingPortSec.slice(0, 6).map((ifc) => `Line ${ifc.lineNo}: interface ${ifc.name}`),
       remediation: "interface <AccessPort>\n switchport port-security\n switchport port-security maximum 1\n switchport port-security violation restrict\n switchport port-security mac-address sticky",
     });
 
