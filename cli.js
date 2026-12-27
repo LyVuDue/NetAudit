@@ -33,7 +33,7 @@ function main() {
     process.exit(3);
   }
 
-  if (isFleet) {
+  if (isFleet || fs.statSync(filePath).isDirectory()) {
     const fleet = auditFleetDirectory(filePath);
     if (asJson) console.log(JSON.stringify(fleet, null, 2));
     else {

@@ -128,7 +128,7 @@ function auditCiscoConfig(rawText) {
   };
 
   // --- MANAGEMENT PLANE ---
-  const hasEnableSecret = hasGlobal(parsed, /^enable\s+secret\s+/i);
+  const hasEnableSecret = hasGlobal(parsed, /^enable\s+(?:algorithm-type\s+\S+\s+)?secret\s+/i);
   const weakEnablePw = findGlobal(parsed, /^enable\s+password\s+/i);
   check({
     id: "CIS-1.1",
@@ -174,6 +174,7 @@ function auditCiscoConfig(rawText) {
   const vtyAllowsTelnet = parsed.vtyBlocks.filter((v) => {
     const ti = v.lines.find((l) => /^transport\s+input\s+/i.test(l.text));
     if (!ti) return true; // default IOS allows telnet
+    if (/^transport\s+input\s+none$/i.test(ti.text.trim())) return false;
     return /\btelnet\b|\ball\b/i.test(ti.text) || !/\bssh\b/i.test(ti.text);
   });
   check({

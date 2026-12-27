@@ -43,8 +43,21 @@ test("safeFilename prevents HTTP header injection in Content-Disposition", () =>
 });
 
 test("CIS-1.6 accepts valid single-argument exec-timeout and 0 30 seconds", () => {
-  const cfg = "hostname R1\nline con 0\n exec-timeout 5\nline vty 0 4\n exec-timeout 0 30\n";
+  const cfg = [
+    "hostname R1",
+    "enable algorithm-type scrypt secret StrongSecret2026!",
+    "line con 0",
+    " exec-timeout 5",
+    "line vty 0 4",
+    " transport input ssh",
+    " exec-timeout 0 30",
+    "line vty 5 15",
+    " transport input none",
+    " exec-timeout 5 0",
+  ].join("\n");
   const report = auditCiscoConfig(cfg);
+  assert.ok(report.passed.some((p) => p.id === "CIS-1.1"), "CIS-1.1 must accept enable algorithm-type scrypt secret");
+  assert.ok(report.passed.some((p) => p.id === "CIS-1.4"), "CIS-1.4 must accept transport input none on unused VTY lines");
   assert.ok(report.passed.some((p) => p.id === "CIS-1.6"));
 });
 

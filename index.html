@@ -273,87 +273,97 @@ function copyFullScript(btn) {
 async function downloadScript() {
   const config = document.getElementById('cfgInput').value;
   if (!config.trim()) return alert('Hãy chạy kiểm toán ở Tab 1 trước.');
-  const res = await fetch('/api/remediation-script', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ config })
-  });
-  if (!res.ok) return alert('Không tải được script.');
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement('a'); a.href = url; a.download = `Hardening-${lastReport ? lastReport.meta.hostname : 'Cisco'}.ios`; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  try {
+    const res = await fetch('/api/remediation-script', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ config })
+    });
+    if (!res.ok) return alert('Không tải được script.');
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a'); a.href = url; a.download = `Hardening-${lastReport ? lastReport.meta.hostname : 'Cisco'}.ios`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch { alert('Không kết nối được server cục bộ. Hãy mở bằng Mo_NetAudit.cmd.'); }
 }
 
 async function loadDiffDemo() {
-  const [b, a] = await Promise.all([
-    fetch('/api/sample/vulnerable-switch.cfg').then(r => r.json()),
-    fetch('/api/sample/hardened-core.cfg').then(r => r.json()),
-  ]);
-  document.getElementById('diffBefore').value = b.content || '';
-  document.getElementById('diffAfter').value = a.content || '';
-  runDiff();
+  try {
+    const [b, a] = await Promise.all([
+      fetch('/api/sample/vulnerable-switch.cfg').then(r => r.json()),
+      fetch('/api/sample/hardened-core.cfg').then(r => r.json()),
+    ]);
+    document.getElementById('diffBefore').value = b.content || '';
+    document.getElementById('diffAfter').value = a.content || '';
+    runDiff();
+  } catch { alert('Không kết nối được server cục bộ. Hãy mở bằng Mo_NetAudit.cmd.'); }
 }
 
 async function runDiff() {
   const before = document.getElementById('diffBefore').value;
   const after = document.getElementById('diffAfter').value;
   if (!before.trim() || !after.trim()) return alert('Cần nhập đủ 2 cấu hình Before và After.');
-  const res = await fetch('/api/diff', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ before, after })
-  });
-  const d = await res.json();
-  if (!res.ok) return alert(d.error || 'Lỗi so sánh.');
-  const deltaColor = d.scoreDelta >= 0 ? 'var(--pass)' : 'var(--crit)';
-  const scoreCol = (s) => s >= 85 ? 'var(--pass)' : s >= 60 ? 'var(--med)' : 'var(--crit)';
-  document.getElementById('diffOut').innerHTML = `
-    <div class="score-bar" style="grid-template-columns:repeat(4,1fr)">
-      <div class="metric"><div class="num" style="color:${scoreCol(d.before.score)}">${d.before.score}/100</div><div class="lbl">Before (${esc(d.before.grade)})</div></div>
-      <div class="metric"><div class="num" style="color:${scoreCol(d.after.score)}">${d.after.score}/100</div><div class="lbl">After (${esc(d.after.grade)})</div></div>
-      <div class="metric"><div class="num" style="color:${deltaColor}">${d.scoreDelta >= 0 ? '+' : ''}${d.scoreDelta}</div><div class="lbl">Chênh lệch điểm</div></div>
-      <div class="metric"><div class="num" style="color:var(--accent)">${d.fixed.length}</div><div class="lbl">Lỗ hổng đã vá</div></div>
-    </div>
-    <div class="finding PASS"><strong>Đã khắc phục (${d.fixed.length}):</strong> ${d.fixed.map(x => `${esc(x.id)} (${esc(x.cis)})`).join(', ') || 'Không có'}</div>
-    ${d.regressions.length ? `<div class="finding CRITICAL"><strong>Phát sinh mới (${d.regressions.length}):</strong> ${d.regressions.map(x => esc(x.id)).join(', ')}</div>` : ''}
-    ${d.remaining.length ? `<div class="finding MEDIUM"><strong>Còn tồn đọng (${d.remaining.length}):</strong> ${d.remaining.map(x => esc(x.id)).join(', ')}</div>` : ''}
-  `;
+  try {
+    const res = await fetch('/api/diff', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ before, after })
+    });
+    const d = await res.json();
+    if (!res.ok) return alert(d.error || 'Lỗi so sánh.');
+    const deltaColor = d.scoreDelta >= 0 ? 'var(--pass)' : 'var(--crit)';
+    const scoreCol = (s) => s >= 85 ? 'var(--pass)' : s >= 60 ? 'var(--med)' : 'var(--crit)';
+    document.getElementById('diffOut').innerHTML = `
+      <div class="score-bar" style="grid-template-columns:repeat(4,1fr)">
+        <div class="metric"><div class="num" style="color:${scoreCol(d.before.score)}">${d.before.score}/100</div><div class="lbl">Before (${esc(d.before.grade)})</div></div>
+        <div class="metric"><div class="num" style="color:${scoreCol(d.after.score)}">${d.after.score}/100</div><div class="lbl">After (${esc(d.after.grade)})</div></div>
+        <div class="metric"><div class="num" style="color:${deltaColor}">${d.scoreDelta >= 0 ? '+' : ''}${d.scoreDelta}</div><div class="lbl">Chênh lệch điểm</div></div>
+        <div class="metric"><div class="num" style="color:var(--accent)">${d.fixed.length}</div><div class="lbl">Lỗ hổng đã vá</div></div>
+      </div>
+      <div class="finding PASS"><strong>Đã khắc phục (${d.fixed.length}):</strong> ${d.fixed.map(x => `${esc(x.id)} (${esc(x.cis)})`).join(', ') || 'Không có'}</div>
+      ${d.regressions.length ? `<div class="finding CRITICAL"><strong>Phát sinh mới (${d.regressions.length}):</strong> ${d.regressions.map(x => esc(x.id)).join(', ')}</div>` : ''}
+      ${d.remaining.length ? `<div class="finding MEDIUM"><strong>Còn tồn đọng (${d.remaining.length}):</strong> ${d.remaining.map(x => esc(x.id)).join(', ')}</div>` : ''}
+    `;
+  } catch { alert('Không kết nối được server cục bộ. Hãy mở bằng Mo_NetAudit.cmd.'); }
 }
 
 async function exportHtml() {
   const config = document.getElementById('cfgInput').value;
   if (!config.trim()) return alert('Chưa có cấu hình để xuất.');
-  const res = await fetch('/api/export-html', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ config })
-  });
-  if (!res.ok) return alert('Không xuất được báo cáo HTML.');
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement('a'); a.href = url; a.download = `NetAudit-${lastReport ? lastReport.meta.hostname : 'Report'}.html`; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  try {
+    const res = await fetch('/api/export-html', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ config })
+    });
+    if (!res.ok) return alert('Không xuất được báo cáo HTML.');
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a'); a.href = url; a.download = `NetAudit-${lastReport ? lastReport.meta.hostname : 'Report'}.html`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch { alert('Không kết nối được server cục bộ. Hãy mở bằng Mo_NetAudit.cmd.'); }
 }
 
 async function runFleet() {
-  const res = await fetch('/api/fleet', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path: document.getElementById('fleetPath').value })
-  });
-  const d = await res.json();
-  if (!res.ok) return alert(d.error || 'Lỗi quét Fleet.');
-  const rows = d.devices.map(x => `
-    <div class="finding ${x.score >= 85 ? 'PASS' : x.score >= 60 ? 'MEDIUM' : 'CRITICAL'}">
-      <div class="f-top">
-        <strong>${esc(x.hostname)} <small style="color:var(--muted)">(${esc(x.file)} · ${esc(x.deviceType)})</small></strong>
-        <span class="badge ${x.score >= 85 ? 'b-PASS' : x.score >= 60 ? 'b-MEDIUM' : 'b-CRITICAL'}">${x.score}/100 (Grade ${esc(x.grade)})</span>
+  try {
+    const res = await fetch('/api/fleet', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: document.getElementById('fleetPath').value })
+    });
+    const d = await res.json();
+    if (!res.ok) return alert(d.error || 'Lỗi quét Fleet.');
+    const rows = d.devices.map(x => `
+      <div class="finding ${x.score >= 85 ? 'PASS' : x.score >= 60 ? 'MEDIUM' : 'CRITICAL'}">
+        <div class="f-top">
+          <strong>${esc(x.hostname)} <small style="color:var(--muted)">(${esc(x.file)} · ${esc(x.deviceType)})</small></strong>
+          <span class="badge ${x.score >= 85 ? 'b-PASS' : x.score >= 60 ? 'b-MEDIUM' : 'b-CRITICAL'}">${x.score}/100 (Grade ${esc(x.grade)})</span>
+        </div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Critical: ${x.counts.CRITICAL} · High: ${x.counts.HIGH} · Medium: ${x.counts.MEDIUM} · Low: ${x.counts.LOW} · Pass: ${x.counts.PASS}</div>
+      </div>`).join('');
+    document.getElementById('fleetOut').innerHTML = `
+      <div class="score-bar" style="grid-template-columns:repeat(3,1fr)">
+        <div class="metric"><div class="num">${d.deviceCount}</div><div class="lbl">Tổng thiết bị</div></div>
+        <div class="metric"><div class="num" style="color:var(--accent)">${d.averageScore}/100</div><div class="lbl">Điểm trung bình toàn mạng</div></div>
+        <div class="metric"><div class="num" style="color:var(--crit)">${d.totalCritical}</div><div class="lbl">Tổng lỗi Critical</div></div>
       </div>
-      <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Critical: ${x.counts.CRITICAL} · High: ${x.counts.HIGH} · Medium: ${x.counts.MEDIUM} · Low: ${x.counts.LOW} · Pass: ${x.counts.PASS}</div>
-    </div>`).join('');
-  document.getElementById('fleetOut').innerHTML = `
-    <div class="score-bar" style="grid-template-columns:repeat(3,1fr)">
-      <div class="metric"><div class="num">${d.deviceCount}</div><div class="lbl">Tổng thiết bị</div></div>
-      <div class="metric"><div class="num" style="color:var(--accent)">${d.averageScore}/100</div><div class="lbl">Điểm trung bình toàn mạng</div></div>
-      <div class="metric"><div class="num" style="color:var(--crit)">${d.totalCritical}</div><div class="lbl">Tổng lỗi Critical</div></div>
-    </div>
-    ${rows}
-  `;
+      ${rows}
+    `;
+  } catch { alert('Không kết nối được server cục bộ. Hãy mở bằng Mo_NetAudit.cmd.'); }
 }
 
 function exportJson() {
