@@ -11,16 +11,24 @@ body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);c
 header{background:linear-gradient(90deg,#0f172a,#172554);border-bottom:1px solid var(--border);padding:16px 28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
 header h1{margin:0;font-size:20px;display:flex;align-items:center;gap:10px}
 .tag{font-size:11px;background:#0ea5e922;color:var(--accent);border:1px solid #0ea5e955;padding:2px 8px;border-radius:999px;font-weight:600}
-main{max-width:1280px;margin:20px auto;padding:0 20px;display:grid;grid-template-columns:420px 1fr;gap:20px}
-@media(max-width:960px){main{grid-template-columns:1fr}}
-.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px}
-.card h2{margin:0 0 12px;font-size:15px;color:var(--accent);text-transform:uppercase;letter-spacing:.5px}
-textarea{width:100%;height:380px;background:#020617;color:#cbd5e1;border:1px solid var(--border);border-radius:8px;padding:12px;font-family:Consolas,monospace;font-size:12px;resize:vertical}
+.nist{font-size:11px;background:#818cf822;color:#a5b4fc;border:1px solid #818cf855;padding:2px 7px;border-radius:999px;font-weight:600}
+.tabs{max-width:1280px;margin:16px auto 0;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap}
+.tab-btn{border:1px solid var(--border);background:var(--panel);color:var(--muted);padding:9px 16px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer}
+.tab-btn.active{background:var(--accent);color:#020617;border-color:var(--accent)}
+.view{display:none;max-width:1280px;margin:16px auto 32px;padding:0 20px}
+.view.active{display:block}
+.grid-2{display:grid;grid-template-columns:420px 1fr;gap:20px}
+.grid-eq{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:960px){.grid-2,.grid-eq{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:14.5px;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;display:flex;justify-content:space-between;align-items:center}
+textarea{width:100%;height:360px;background:#020617;color:#cbd5e1;border:1px solid var(--border);border-radius:8px;padding:12px;font-family:Consolas,monospace;font-size:12px;resize:vertical}
 .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 button{cursor:pointer;border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:8px 14px;border-radius:8px;font-weight:600;font-size:13px;transition:.15s}
 button:hover{border-color:var(--accent)}
 button.primary{background:#0284c7;border-color:#0284c7;color:#fff}
 button.primary:hover{background:#0369a1}
+button.mini{padding:4px 10px;font-size:11.5px;border-radius:6px}
 .score-bar{display:grid;grid-template-columns:170px repeat(5,1fr);gap:10px;margin-bottom:16px}
 @media(max-width:700px){.score-bar{grid-template-columns:repeat(3,1fr)}}
 .metric{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
@@ -29,62 +37,102 @@ button.primary:hover{background:#0369a1}
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .filters button.active{background:var(--accent);color:#020617;border-color:var(--accent)}
 .finding{background:var(--panel2);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;padding:14px;margin-bottom:12px}
-.finding.CRITICAL{border-left-color:var(--crit)}
-.finding.HIGH{border-left-color:var(--high)}
-.finding.MEDIUM{border-left-color:var(--med)}
-.finding.LOW{border-left-color:var(--low)}
-.finding.PASS{border-left-color:var(--pass)}
+.finding.CRITICAL{border-left-color:var(--crit)}.finding.HIGH{border-left-color:var(--high)}.finding.MEDIUM{border-left-color:var(--med)}.finding.LOW{border-left-color:var(--low)}.finding.PASS{border-left-color:var(--pass)}
 .f-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .badge{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;color:#fff}
 .b-CRITICAL{background:var(--crit)}.b-HIGH{background:var(--high)}.b-MEDIUM{background:var(--med);color:#0f172a}.b-LOW{background:var(--low)}.b-PASS{background:var(--pass);color:#052e16}
-pre.cli{background:#020617;color:#7dd3fc;padding:10px;border-radius:6px;font-family:Consolas,monospace;font-size:12px;overflow-x:auto;margin:8px 0 0;border:1px solid #1e293b}
-.ev{background:#0f172a;color:#fca5a5;padding:6px 10px;border-radius:6px;font-family:Consolas,monospace;font-size:11px;margin-top:6px}
+pre.cli{background:#020617;color:#7dd3fc;padding:12px;border-radius:6px;font-family:Consolas,monospace;font-size:12px;overflow-x:auto;margin:8px 0 0;border:1px solid #1e293b;white-space:pre-wrap}
+.ev{background:#0f172a;color:#fca5a5;padding:6px 10px;border-radius:6px;font-family:Consolas,monospace;font-size:11px;margin-top:6px;white-space:pre-wrap}
 .meta{font-size:12px;color:var(--muted);margin-bottom:12px}
 </style>
 </head>
 <body>
 <header>
-  <h1>NetAudit <span class="tag">CIS IOS Benchmark Auditor</span></h1>
+  <h1>NetAudit <span class="tag">CIS IOS + NIST 800-53 Auditor</span></h1>
   <div class="btn-row" style="margin:0">
-    <button onclick="loadSample('vulnerable-switch.cfg')">Demo: Switch có lỗ hổng</button>
+    <button onclick="loadSample('vulnerable-switch.cfg')">Demo: Switch lỗ hổng</button>
     <button onclick="loadSample('hardened-core.cfg')">Demo: CORE đã Hardening</button>
-    <button onclick="exportHtml()">Xuất Báo Cáo HTML</button>
+    <button onclick="exportHtml()">Xuất HTML</button>
     <button onclick="exportJson()">Xuất JSON</button>
   </div>
 </header>
-<main>
-  <section class="card">
-    <h2>1. Dán hoặc tải lên running-config</h2>
-    <input type="file" id="fileInput" accept=".cfg,.txt,.conf" style="margin-bottom:10px;color:var(--muted)">
-    <textarea id="cfgInput" placeholder="Dán kết quả lệnh 'show running-config' của Cisco Router / Switch vào đây..."></textarea>
-    <div class="btn-row">
-      <button class="primary" onclick="runAudit()">Quét Bảo Mật Ngay</button>
-      <button onclick="document.getElementById('cfgInput').value=''">Xóa</button>
-    </div>
-  </section>
 
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('audit', this)">1. Kiểm toán cấu hình</button>
+  <button class="tab-btn" onclick="switchTab('script', this)">2. Script Hardening (.ios)</button>
+  <button class="tab-btn" onclick="switchTab('diff', this)">3. So sánh Before vs After</button>
+</div>
+
+<div id="view-audit" class="view active">
+  <div class="grid-2">
+    <section class="card">
+      <h2>Dán hoặc tải running-config</h2>
+      <input type="file" id="fileInput" accept=".cfg,.txt,.conf" style="margin-bottom:10px;color:var(--muted)">
+      <textarea id="cfgInput" placeholder="Dán kết quả lệnh 'show running-config' của Cisco Router / Switch vào đây..."></textarea>
+      <div class="btn-row">
+        <button class="primary" onclick="runAudit()">Quét Bảo Mật Ngay</button>
+        <button onclick="document.getElementById('cfgInput').value=''">Xóa</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Kết quả đánh giá &amp; Khuyến nghị CLI</h2>
+      <div id="metaLine" class="meta">Chưa có dữ liệu. Bấm chọn bản Demo ở góc trên hoặc dán file running-config để bắt đầu.</div>
+      <div class="score-bar" id="scoreBar" style="display:none">
+        <div class="metric"><div class="num" id="mScore">--</div><div class="lbl" id="mGrade">Score</div></div>
+        <div class="metric"><div class="num" style="color:var(--crit)" id="mCrit">0</div><div class="lbl">Critical</div></div>
+        <div class="metric"><div class="num" style="color:var(--high)" id="mHigh">0</div><div class="lbl">High</div></div>
+        <div class="metric"><div class="num" style="color:var(--med)" id="mMed">0</div><div class="lbl">Medium</div></div>
+        <div class="metric"><div class="num" style="color:var(--low)" id="mLow">0</div><div class="lbl">Low</div></div>
+        <div class="metric"><div class="num" style="color:var(--pass)" id="mPass">0</div><div class="lbl">Passed</div></div>
+      </div>
+      <div class="filters" id="filterBar" style="display:none">
+        <button class="active" onclick="setFilter('ALL', this)">Tất cả lỗi</button>
+        <button onclick="setFilter('CRITICAL', this)">Critical</button>
+        <button onclick="setFilter('HIGH', this)">High</button>
+        <button onclick="setFilter('MEDIUM', this)">Medium</button>
+        <button onclick="setFilter('LOW', this)">Low</button>
+        <button onclick="setFilter('PASS', this)">Đạt chuẩn (Pass)</button>
+      </div>
+      <div id="results"></div>
+    </section>
+  </div>
+</div>
+
+<div id="view-script" class="view">
   <section class="card">
-    <h2>2. Kết quả đánh giá &amp; Khuyến nghị khắc phục</h2>
-    <div id="metaLine" class="meta">Chưa có dữ liệu. Bấm chọn bản Demo ở góc trên hoặc dán file running-config để bắt đầu.</div>
-    <div class="score-bar" id="scoreBar" style="display:none">
-      <div class="metric"><div class="num" id="mScore">--</div><div class="lbl" id="mGrade">Score</div></div>
-      <div class="metric"><div class="num" style="color:var(--crit)" id="mCrit">0</div><div class="lbl">Critical</div></div>
-      <div class="metric"><div class="num" style="color:var(--high)" id="mHigh">0</div><div class="lbl">High</div></div>
-      <div class="metric"><div class="num" style="color:var(--med)" id="mMed">0</div><div class="lbl">Medium</div></div>
-      <div class="metric"><div class="num" style="color:var(--low)" id="mLow">0</div><div class="lbl">Low</div></div>
-      <div class="metric"><div class="num" style="color:var(--pass)" id="mPass">0</div><div class="lbl">Passed</div></div>
-    </div>
-    <div class="filters" id="filterBar" style="display:none">
-      <button class="active" onclick="setFilter('ALL', this)">Tất cả lỗi</button>
-      <button onclick="setFilter('CRITICAL', this)">Critical</button>
-      <button onclick="setFilter('HIGH', this)">High</button>
-      <button onclick="setFilter('MEDIUM', this)">Medium</button>
-      <button onclick="setFilter('LOW', this)">Low</button>
-      <button onclick="setFilter('PASS', this)">Đạt chuẩn (Pass)</button>
-    </div>
-    <div id="results"></div>
+    <h2><span>Bộ lệnh Cisco IOS Hardening tự động (Ready-to-Paste)</span>
+      <span style="display:flex;gap:8px">
+        <button class="mini" onclick="copyFullScript()">Sao chép toàn bộ</button>
+        <button class="mini primary" onclick="downloadScript()">Tải file .ios</button>
+      </span>
+    </h2>
+    <pre class="cli" id="fullScript">Chạy kiểm toán cấu hình ở Tab 1 để tự động sinh kịch bản hardening Cisco IOS...</pre>
   </section>
-</main>
+</div>
+
+<div id="view-diff" class="view">
+  <section class="card">
+    <h2><span>So sánh cấu hình Trước vs Sau Hardening</span>
+      <span style="display:flex;gap:8px">
+        <button class="mini" onclick="loadDiffDemo()">Nạp cặp Demo (Vuln vs Hardened)</button>
+        <button class="mini primary" onclick="runDiff()">So sánh ngay</button>
+      </span>
+    </h2>
+    <div class="grid-eq">
+      <div>
+        <div class="meta">Cấu hình TRƯỚC (Before)</div>
+        <textarea id="diffBefore" style="height:210px" placeholder="Dán running-config trước khi hardening..."></textarea>
+      </div>
+      <div>
+        <div class="meta">Cấu hình SAU (After)</div>
+        <textarea id="diffAfter" style="height:210px" placeholder="Dán running-config sau khi hardening..."></textarea>
+      </div>
+    </div>
+    <div id="diffOut" style="margin-top:16px"></div>
+  </section>
+</div>
+
 <script>
 let lastReport = null;
 let currentFilter = 'ALL';
@@ -93,7 +141,14 @@ if (location.protocol === 'file:') {
   const warn = document.createElement('div');
   warn.style.cssText = 'background:#451a03;color:#fde68a;border:1px solid #d97706;padding:10px 16px;margin:12px 20px 0;border-radius:8px;font-size:13px';
   warn.innerHTML = '<strong>Lưu ý:</strong> Bạn đang mở trực tiếp file HTML. Hãy nhấp đúp <code>Mo_NetAudit.cmd</code> (hoặc chạy <code>node server.js</code>) để khởi động máy chủ cục bộ.';
-  document.body.insertBefore(warn, document.querySelector('main'));
+  document.body.insertBefore(warn, document.querySelector('.tabs'));
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('view-' + name).classList.add('active');
 }
 
 document.getElementById('fileInput').addEventListener('change', (e) => {
@@ -111,7 +166,7 @@ async function loadSample(name) {
     if (!res.ok) return alert(data.error || 'Không tải được cấu hình mẫu.');
     document.getElementById('cfgInput').value = data.content || '';
     await runAudit();
-  } catch (err) { alert('Không kết nối được server cục bộ. Hãy mở bằng Mo_NetAudit.cmd.'); }
+  } catch { alert('Không kết nối được server cục bộ. Hãy mở bằng Mo_NetAudit.cmd.'); }
 }
 
 async function runAudit() {
@@ -126,7 +181,8 @@ async function runAudit() {
     if (!res.ok) return alert(data.error || 'Lỗi phân tích cấu hình.');
     lastReport = data;
     renderReport();
-  } catch (err) { alert('Không kết nối được server cục bộ. Hãy mở bằng Mo_NetAudit.cmd.'); }
+    document.getElementById('fullScript').textContent = data.remediationScript || '';
+  } catch { alert('Không kết nối được server cục bộ. Hãy mở bằng Mo_NetAudit.cmd.'); }
 }
 
 function setFilter(f, btn) {
@@ -138,13 +194,21 @@ function setFilter(f, btn) {
 
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    const prev = btn.textContent;
+    btn.textContent = 'Đã copy!';
+    setTimeout(() => btn.textContent = prev, 1200);
+  });
+}
+
 function renderReport() {
   if (!lastReport) return;
   const r = lastReport;
   document.getElementById('scoreBar').style.display = 'grid';
   document.getElementById('filterBar').style.display = 'flex';
   document.getElementById('metaLine').innerHTML =
-    `Thiết bị: <strong>${esc(r.meta.hostname)}</strong> (${esc(r.meta.deviceType)}) | IOS ${esc(r.meta.version)} | ${r.meta.interfaceCount} interfaces | ${r.meta.lineCount} dòng cấu hình`;
+    `Thiết bị: <strong>${esc(r.meta.hostname)}</strong> (${esc(r.meta.deviceType)}) | IOS ${esc(r.meta.version)} | ${r.meta.interfaceCount} interfaces | ${r.meta.lineCount} dòng`;
   const scEl = document.getElementById('mScore');
   scEl.textContent = r.score + '/100';
   scEl.style.color = r.score >= 85 ? 'var(--pass)' : r.score >= 60 ? 'var(--med)' : 'var(--crit)';
@@ -159,7 +223,7 @@ function renderReport() {
   if (currentFilter === 'PASS') {
     container.innerHTML = r.passed.map(p => `
       <div class="finding PASS">
-        <div class="f-top"><strong>${esc(p.id)} · ${esc(p.title)}</strong><span class="badge b-PASS">PASS (${esc(p.cis)})</span></div>
+        <div class="f-top"><strong>${esc(p.id)} · ${esc(p.title)}</strong><div><span class="nist">NIST ${esc(p.nist || 'CM-6')}</span> <span class="badge b-PASS">PASS (${esc(p.cis)})</span></div></div>
         <div style="font-size:13px;color:var(--muted);margin-top:4px">${esc(p.detail)}</div>
       </div>`).join('');
     return;
@@ -169,16 +233,75 @@ function renderReport() {
     container.innerHTML = '<div class="finding PASS"><strong>Không có lỗ hổng nào ở mức lọc này!</strong></div>';
     return;
   }
-  container.innerHTML = list.map(f => `
+  container.innerHTML = list.map((f, idx) => `
     <div class="finding ${f.severity}">
       <div class="f-top">
         <strong>${esc(f.id)} · ${esc(f.title)}</strong>
-        <div><span class="tag">${esc(f.cis)}</span> <span class="badge b-${f.severity}">${esc(f.severity)}</span></div>
+        <div><span class="tag">${esc(f.cis)}</span> <span class="nist">NIST ${esc(f.nist || 'CM-6')}</span> <span class="badge b-${f.severity}">${esc(f.severity)}</span></div>
       </div>
       <div style="font-size:13px;color:#cbd5e1;margin-top:6px">${esc(f.detail)}</div>
       ${f.evidence && f.evidence.length ? `<div class="ev">${esc(f.evidence.join('\n'))}</div>` : ''}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><small style="color:var(--muted)">Lệnh khắc phục (Cisco IOS CLI)</small><button class="mini" data-idx="${idx}" onclick="copyFindingCli(this)">Copy CLI</button></div>
       <pre class="cli">${esc(f.remediation)}</pre>
     </div>`).join('');
+}
+
+function copyFindingCli(btn) {
+  const list = currentFilter === 'ALL' ? lastReport.findings : lastReport.findings.filter(f => f.severity === currentFilter);
+  const item = list[Number(btn.dataset.idx)];
+  if (item) copyText(item.remediation, btn);
+}
+
+function copyFullScript() {
+  if (!lastReport || !lastReport.remediationScript) return alert('Hãy chạy kiểm toán ở Tab 1 trước.');
+  navigator.clipboard.writeText(lastReport.remediationScript).then(() => alert('Đã sao chép toàn bộ kịch bản hardening IOS!'));
+}
+
+async function downloadScript() {
+  const config = document.getElementById('cfgInput').value;
+  if (!config.trim()) return alert('Hãy chạy kiểm toán ở Tab 1 trước.');
+  const res = await fetch('/api/remediation-script', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ config })
+  });
+  if (!res.ok) return alert('Không tải được script.');
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a'); a.href = url; a.download = `Hardening-${lastReport ? lastReport.meta.hostname : 'Cisco'}.ios`; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function loadDiffDemo() {
+  const [b, a] = await Promise.all([
+    fetch('/api/sample/vulnerable-switch.cfg').then(r => r.json()),
+    fetch('/api/sample/hardened-core.cfg').then(r => r.json()),
+  ]);
+  document.getElementById('diffBefore').value = b.content || '';
+  document.getElementById('diffAfter').value = a.content || '';
+  runDiff();
+}
+
+async function runDiff() {
+  const before = document.getElementById('diffBefore').value;
+  const after = document.getElementById('diffAfter').value;
+  if (!before.trim() || !after.trim()) return alert('Cần nhập đủ 2 cấu hình Before và After.');
+  const res = await fetch('/api/diff', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ before, after })
+  });
+  const d = await res.json();
+  if (!res.ok) return alert(d.error || 'Lỗi so sánh.');
+  const deltaColor = d.scoreDelta >= 0 ? 'var(--pass)' : 'var(--crit)';
+  document.getElementById('diffOut').innerHTML = `
+    <div class="score-bar" style="grid-template-columns:repeat(4,1fr)">
+      <div class="metric"><div class="num" style="color:var(--crit)">${d.before.score}/100</div><div class="lbl">Before (${esc(d.before.grade)})</div></div>
+      <div class="metric"><div class="num" style="color:var(--pass)">${d.after.score}/100</div><div class="lbl">After (${esc(d.after.grade)})</div></div>
+      <div class="metric"><div class="num" style="color:${deltaColor}">${d.scoreDelta >= 0 ? '+' : ''}${d.scoreDelta}</div><div class="lbl">Chênh lệch điểm</div></div>
+      <div class="metric"><div class="num" style="color:var(--accent)">${d.fixed.length}</div><div class="lbl">Lỗ hổng đã vá</div></div>
+    </div>
+    <div class="finding PASS"><strong>Đã khắc phục (${d.fixed.length}):</strong> ${d.fixed.map(x => `${esc(x.id)} (${esc(x.cis)})`).join(', ') || 'Không có'}</div>
+    ${d.regressions.length ? `<div class="finding CRITICAL"><strong>Phát sinh mới (${d.regressions.length}):</strong> ${d.regressions.map(x => esc(x.id)).join(', ')}</div>` : ''}
+    ${d.remaining.length ? `<div class="finding MEDIUM"><strong>Còn tồn đọng (${d.remaining.length}):</strong> ${d.remaining.map(x => esc(x.id)).join(', ')}</div>` : ''}
+  `;
 }
 
 async function exportHtml() {
@@ -189,22 +312,16 @@ async function exportHtml() {
     body: JSON.stringify({ config })
   });
   if (!res.ok) return alert('Không xuất được báo cáo HTML.');
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `NetAudit-${lastReport ? lastReport.meta.hostname : 'Report'}.html`;
-  a.click();
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a'); a.href = url; a.download = `NetAudit-${lastReport ? lastReport.meta.hostname : 'Report'}.html`; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function exportJson() {
   if (!lastReport) return alert('Hãy quét trước khi xuất JSON.');
-  const blob = new Blob([JSON.stringify(lastReport, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `NetAudit-${lastReport.meta.hostname}.json`;
-  a.click();
+  const url = URL.createObjectURL(new Blob([JSON.stringify(lastReport, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a'); a.href = url; a.download = `NetAudit-${lastReport.meta.hostname}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 </script>
 </body>

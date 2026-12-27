@@ -91,11 +91,20 @@ function auditCiscoConfig(rawText) {
   const findings = [];
   const passed = [];
 
+  const NIST_MAP = {
+    "CIS-1.1": "IA-5", "CIS-1.2": "IA-5", "CIS-1.3": "AC-17", "CIS-1.4": "AC-17",
+    "CIS-1.5": "AC-17", "CIS-1.6": "AC-11", "CIS-1.7": "CM-7", "CIS-1.8": "AC-8",
+    "CIS-1.9": "AC-2", "CIS-2.1": "IA-5", "CIS-2.2": "AU-8", "CIS-2.3": "AU-2",
+    "CIS-2.4": "SC-7", "L2-3.1": "SC-7", "L2-3.2": "AC-3", "L2-3.3": "SC-7",
+    "L2-3.4": "SC-7", "L2-3.5": "CM-7", "L3-4.1": "SC-7", "L3-4.2": "AC-6",
+  };
+
   const check = ({ id, cis, category, severity, title, condition, detailPass, detailFail, evidence = [], remediation }) => {
+    const nist = NIST_MAP[id] || "CM-6";
     if (condition) {
-      passed.push({ id, cis, category, severity, title, detail: detailPass });
+      passed.push({ id, cis, nist, category, severity, title, detail: detailPass });
     } else {
-      findings.push({ id, cis, category, severity, title, detail: detailFail, evidence, remediation });
+      findings.push({ id, cis, nist, category, severity, title, detail: detailFail, evidence, remediation });
     }
   };
 
@@ -489,4 +498,50 @@ th{background:#0f172a;color:#fff}</style></head><body>
 </body></html>`;
 }
 
-module.exports = { parseIosConfig, auditCiscoConfig, renderHtmlReport };
+function generateRemediationScript(report) {
+  const lines = [
+    `! ===================================================================`,
+    `! NetAudit Automated Hardening Script`,
+    `! Target Device : ${report.meta.hostname} (${report.meta.deviceType})`,
+    `! Current Score : ${report.score}/100 (Grade ${report.grade})`,
+    `! Findings      : ${report.findings.length}`,
+    `! Generated At  : ${report.meta.auditedAt}`,
+    `! ===================================================================`,
+    `configure terminal`,
+    ``,
+  ];
+  if (!report.findings.length) {
+    lines.push(`! Device passed all CIS & NIST checks — no remediation needed.`);
+  } else {
+    for (const f of report.findings) {
+      lines.push(`! [${f.severity}] ${f.id} (${f.cis} / NIST ${f.nist || "CM-6"}): ${f.title}`);
+      lines.push(f.remediation);
+      lines.push(`!`);
+    }
+  }
+  lines.push(`end`);
+  lines.push(`write memory`);
+  return lines.join("\n") + "\n";
+}
+
+function compareConfigs(beforeRaw, afterRaw) {
+  const before = auditCiscoConfig(beforeRaw);
+  const after = auditCiscoConfig(afterRaw);
+  const beforeIds = new Set(before.findings.map((f) => f.id));
+  const afterIds = new Set(after.findings.map((f) => f.id));
+
+  const fixed = before.findings.filter((f) => !afterIds.has(f.id));
+  const regressions = after.findings.filter((f) => !beforeIds.has(f.id));
+  const remaining = after.findings.filter((f) => beforeIds.has(f.id));
+
+  return {
+    before: { hostname: before.meta.hostname, score: before.score, grade: before.grade, findingCount: before.findings.length },
+    after: { hostname: after.meta.hostname, score: after.score, grade: after.grade, findingCount: after.findings.length },
+    scoreDelta: after.score - before.score,
+    fixed,
+    regressions,
+    remaining,
+  };
+}
+
+module.exports = { parseIosConfig, auditCiscoConfig, renderHtmlReport, generateRemediationScript, compareConfigs };

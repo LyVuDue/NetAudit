@@ -4,8 +4,22 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
-const { auditCiscoConfig, renderHtmlReport } = require("./engine");
+const { auditCiscoConfig, renderHtmlReport, generateRemediationScript, compareConfigs } = require("./engine");
 const { safeFilename } = require("./server");
+
+test("generateRemediationScript builds ready-to-apply IOS hardening script and compareConfigs tracks improvements", () => {
+  const vuln = fs.readFileSync(path.join(__dirname, "samples", "vulnerable-switch.cfg"), "utf8");
+  const hard = fs.readFileSync(path.join(__dirname, "samples", "hardened-core.cfg"), "utf8");
+  const script = generateRemediationScript(auditCiscoConfig(vuln));
+  assert.ok(script.includes("configure terminal"));
+  assert.ok(script.includes("write memory"));
+  assert.ok(script.includes("ip ssh version 2"));
+
+  const diff = compareConfigs(vuln, hard);
+  assert.ok(diff.scoreDelta > 70);
+  assert.ok(diff.fixed.length >= 15);
+  assert.equal(diff.regressions.length, 0);
+});
 
 test("safeFilename prevents HTTP header injection in Content-Disposition", () => {
   assert.equal(safeFilename('SW-1"\r\nX-Evil: 1'), "SW-1___X-Evil__1");

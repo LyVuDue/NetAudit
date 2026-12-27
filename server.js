@@ -4,7 +4,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
-const { auditCiscoConfig, renderHtmlReport } = require("./engine");
+const { auditCiscoConfig, renderHtmlReport, generateRemediationScript, compareConfigs } = require("./engine");
 
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.PORT || 4101);
@@ -77,7 +77,23 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "POST" && u.pathname === "/api/audit") {
       const body = JSON.parse((await readBody(req)) || "{}");
-      return sendJson(res, 200, auditCiscoConfig(body.config || ""));
+      const report = auditCiscoConfig(body.config || "");
+      report.remediationScript = generateRemediationScript(report);
+      return sendJson(res, 200, report);
+    }
+    if (req.method === "POST" && u.pathname === "/api/diff") {
+      const body = JSON.parse((await readBody(req)) || "{}");
+      return sendJson(res, 200, compareConfigs(body.before || "", body.after || ""));
+    }
+    if (req.method === "POST" && u.pathname === "/api/remediation-script") {
+      const body = JSON.parse((await readBody(req)) || "{}");
+      const report = auditCiscoConfig(body.config || "");
+      const script = generateRemediationScript(report);
+      res.writeHead(200, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Disposition": `attachment; filename="Hardening-${safeFilename(report.meta.hostname)}.ios"`,
+      });
+      return res.end(script);
     }
     if (req.method === "POST" && u.pathname === "/api/export-html") {
       const body = JSON.parse((await readBody(req)) || "{}");
