@@ -105,21 +105,28 @@ document.getElementById('fileInput').addEventListener('change', (e) => {
 });
 
 async function loadSample(name) {
-  const res = await fetch('/api/sample/' + encodeURIComponent(name));
-  const data = await res.json();
-  document.getElementById('cfgInput').value = data.content || '';
-  await runAudit();
+  try {
+    const res = await fetch('/api/sample/' + encodeURIComponent(name));
+    const data = await res.json();
+    if (!res.ok) return alert(data.error || 'Không tải được cấu hình mẫu.');
+    document.getElementById('cfgInput').value = data.content || '';
+    await runAudit();
+  } catch (err) { alert('Không kết nối được server cục bộ. Hãy mở bằng Mo_NetAudit.cmd.'); }
 }
 
 async function runAudit() {
   const config = document.getElementById('cfgInput').value;
   if (!config.trim()) return alert('Vui lòng dán hoặc tải file cấu hình Cisco IOS.');
-  const res = await fetch('/api/audit', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ config })
-  });
-  lastReport = await res.json();
-  renderReport();
+  try {
+    const res = await fetch('/api/audit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ config })
+    });
+    const data = await res.json();
+    if (!res.ok) return alert(data.error || 'Lỗi phân tích cấu hình.');
+    lastReport = data;
+    renderReport();
+  } catch (err) { alert('Không kết nối được server cục bộ. Hãy mở bằng Mo_NetAudit.cmd.'); }
 }
 
 function setFilter(f, btn) {
@@ -181,11 +188,14 @@ async function exportHtml() {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ config })
   });
+  if (!res.ok) return alert('Không xuất được báo cáo HTML.');
   const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = `NetAudit-${lastReport ? lastReport.meta.hostname : 'Report'}.html`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function exportJson() {

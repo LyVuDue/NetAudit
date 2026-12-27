@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * NetAudit Pro — Cisco IOS / IOS-XE Configuration Security Auditor
+ * NetAudit — Cisco IOS / IOS-XE Configuration Security Auditor
  * Aligned with CIS Cisco IOS 15/16 Benchmark & Cisco Enterprise Hardening Guide
  */
 
@@ -176,7 +176,7 @@ function auditCiscoConfig(rawText) {
   });
 
   const linesNoTimeout = [...parsed.conBlocks, ...parsed.vtyBlocks].filter(
-    (b) => !b.lines.some((l) => /^exec-timeout\s+[1-9]\d*\s+\d+/i.test(l.text))
+    (b) => !b.lines.some((l) => /^exec-timeout\s+(?:[1-9]\d*(?:\s+\d+)?|0\s+[1-9]\d*)$/i.test(l.text))
   );
   check({
     id: "CIS-1.6",
@@ -461,7 +461,7 @@ function renderHtmlReport(report) {
     )
     .join("");
 
-  return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>NetAudit Pro Report — ${esc(report.meta.hostname)}</title>
+  return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>NetAudit Report — ${esc(report.meta.hostname)}</title>
 <style>body{font-family:Segoe UI,Arial,sans-serif;max-width:1100px;margin:24px auto;color:#0f172a;padding:0 16px}
 .hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #036897;padding-bottom:12px}
 .score{font-size:36px;font-weight:800;color:${report.score >= 80 ? "#16a34a" : report.score >= 60 ? "#d97706" : "#dc2626"}}
@@ -470,7 +470,7 @@ function renderHtmlReport(report) {
 table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}
 th,td{border:1px solid #cbd5e1;padding:10px;vertical-align:top;text-align:left}
 th{background:#0f172a;color:#fff}</style></head><body>
-<div class="hdr"><div><h1 style="margin:0">NetAudit Pro — Báo Cáo Đánh Giá Bảo Mật Cisco IOS</h1>
+<div class="hdr"><div><h1 style="margin:0">NetAudit — Báo Cáo Đánh Giá Bảo Mật Cisco IOS</h1>
 <p style="margin:4px 0 0;color:#475569">Thiết bị: <strong>${esc(report.meta.hostname)}</strong> (${esc(report.meta.deviceType)}) | IOS ${esc(report.meta.version)} | Ngày quét: ${esc(report.meta.auditedAt)}</p></div>
 <div style="text-align:right"><div class="score">${report.score}/100 (${esc(report.grade)})</div><small>CIS Benchmark Score</small></div></div>
 <div class="cards">

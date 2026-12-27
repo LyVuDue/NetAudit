@@ -12,6 +12,12 @@ test("safeFilename prevents HTTP header injection in Content-Disposition", () =>
   assert.equal(safeFilename("CORE-R1.ute"), "CORE-R1.ute");
 });
 
+test("CIS-1.6 accepts valid single-argument exec-timeout and 0 30 seconds", () => {
+  const cfg = "hostname R1\nline con 0\n exec-timeout 5\nline vty 0 4\n exec-timeout 0 30\n";
+  const report = auditCiscoConfig(cfg);
+  assert.ok(report.passed.some((p) => p.id === "CIS-1.6"));
+});
+
 test("Vulnerable switch scores low and detects Critical/High findings", () => {
   const cfg = fs.readFileSync(path.join(__dirname, "samples", "vulnerable-switch.cfg"), "utf8");
   const report = auditCiscoConfig(cfg);
