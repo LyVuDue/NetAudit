@@ -1,5 +1,5 @@
 {
-  "name": "netaudit-pro",
+  "name": "netaudit",
   "version": "1.0.0",
   "description": "CIS-aligned Cisco IOS/IOS-XE Configuration Security Auditor (CLI + Web UI)",
   "main": "engine.js",
