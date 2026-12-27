@@ -1,0 +1,39 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const { auditCiscoConfig, renderHtmlReport } = require("./engine");
+
+test("Vulnerable switch scores low and detects Critical/High findings", () => {
+  const cfg = fs.readFileSync(path.join(__dirname, "samples", "vulnerable-switch.cfg"), "utf8");
+  const report = auditCiscoConfig(cfg);
+  assert.equal(report.meta.hostname, "SW-BRANCH-VULN");
+  assert.equal(report.meta.deviceType, "Cisco Switch (L2/L3)");
+  assert.ok(report.score < 30, `Expected low score, got ${report.score}`);
+  assert.ok(report.counts.CRITICAL >= 4, "Should catch enable password, SSHv2, Telnet, weak SNMP");
+  const ids = report.findings.map((f) => f.id);
+  assert.ok(ids.includes("CIS-1.1"));
+  assert.ok(ids.includes("CIS-1.4"));
+  assert.ok(ids.includes("CIS-2.1"));
+  assert.ok(ids.includes("L2-3.1"));
+  assert.ok(ids.includes("L2-3.2"));
+});
+
+test("Hardened enterprise CORE scores A+ (100/100)", () => {
+  const cfg = fs.readFileSync(path.join(__dirname, "samples", "hardened-core.cfg"), "utf8");
+  const report = auditCiscoConfig(cfg);
+  assert.equal(report.meta.hostname, "CORE-ENTERPRISE-HARDENED");
+  assert.equal(report.score, 100);
+  assert.equal(report.grade, "A+");
+  assert.equal(report.findings.length, 0);
+});
+
+test("HTML executive report renders cleanly with hostname and score", () => {
+  const cfg = fs.readFileSync(path.join(__dirname, "samples", "vulnerable-switch.cfg"), "utf8");
+  const report = auditCiscoConfig(cfg);
+  const html = renderHtmlReport(report);
+  assert.ok(html.includes("SW-BRANCH-VULN"));
+  assert.ok(html.includes("CIS Benchmark Score"));
+});

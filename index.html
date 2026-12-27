@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetAudit Pro — Cisco IOS Security Auditor</title>
+<style>
+:root{--bg:#0b1120;--panel:#111827;--panel2:#1e293b;--border:#293548;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--crit:#ef4444;--high:#f97316;--med:#eab308;--low:#3b82f6;--pass:#22c55e}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+header{background:linear-gradient(90deg,#0f172a,#172554);border-bottom:1px solid var(--border);padding:16px 28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h1{margin:0;font-size:20px;display:flex;align-items:center;gap:10px}
+.tag{font-size:11px;background:#0ea5e922;color:var(--accent);border:1px solid #0ea5e955;padding:2px 8px;border-radius:999px;font-weight:600}
+main{max-width:1280px;margin:20px auto;padding:0 20px;display:grid;grid-template-columns:420px 1fr;gap:20px}
+@media(max-width:960px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px}
+.card h2{margin:0 0 12px;font-size:15px;color:var(--accent);text-transform:uppercase;letter-spacing:.5px}
+textarea{width:100%;height:380px;background:#020617;color:#cbd5e1;border:1px solid var(--border);border-radius:8px;padding:12px;font-family:Consolas,monospace;font-size:12px;resize:vertical}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{cursor:pointer;border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:8px 14px;border-radius:8px;font-weight:600;font-size:13px;transition:.15s}
+button:hover{border-color:var(--accent)}
+button.primary{background:#0284c7;border-color:#0284c7;color:#fff}
+button.primary:hover{background:#0369a1}
+.score-bar{display:grid;grid-template-columns:170px repeat(5,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:700px){.score-bar{grid-template-columns:repeat(3,1fr)}}
+.metric{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.metric .num{font-size:24px;font-weight:800}
+.metric .lbl{font-size:11px;color:var(--muted);text-transform:uppercase}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filters button.active{background:var(--accent);color:#020617;border-color:var(--accent)}
+.finding{background:var(--panel2);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;padding:14px;margin-bottom:12px}
+.finding.CRITICAL{border-left-color:var(--crit)}
+.finding.HIGH{border-left-color:var(--high)}
+.finding.MEDIUM{border-left-color:var(--med)}
+.finding.LOW{border-left-color:var(--low)}
+.finding.PASS{border-left-color:var(--pass)}
+.f-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;color:#fff}
+.b-CRITICAL{background:var(--crit)}.b-HIGH{background:var(--high)}.b-MEDIUM{background:var(--med);color:#0f172a}.b-LOW{background:var(--low)}.b-PASS{background:var(--pass);color:#052e16}
+pre.cli{background:#020617;color:#7dd3fc;padding:10px;border-radius:6px;font-family:Consolas,monospace;font-size:12px;overflow-x:auto;margin:8px 0 0;border:1px solid #1e293b}
+.ev{background:#0f172a;color:#fca5a5;padding:6px 10px;border-radius:6px;font-family:Consolas,monospace;font-size:11px;margin-top:6px}
+.meta{font-size:12px;color:var(--muted);margin-bottom:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>NetAudit Pro <span class="tag">CIS IOS Benchmark Auditor</span></h1>
+  <div class="btn-row" style="margin:0">
+    <button onclick="loadSample('vulnerable-switch.cfg')">Demo: Switch có lỗ hổng</button>
+    <button onclick="loadSample('hardened-core.cfg')">Demo: CORE đã Hardening</button>
+    <button onclick="exportHtml()">Xuất Báo Cáo HTML</button>
+    <button onclick="exportJson()">Xuất JSON</button>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Dán hoặc tải lên running-config</h2>
+    <input type="file" id="fileInput" accept=".cfg,.txt,.conf" style="margin-bottom:10px;color:var(--muted)">
+    <textarea id="cfgInput" placeholder="Dán kết quả lệnh 'show running-config' của Cisco Router / Switch vào đây..."></textarea>
+    <div class="btn-row">
+      <button class="primary" onclick="runAudit()">Quét Bảo Mật Ngay</button>
+      <button onclick="document.getElementById('cfgInput').value=''">Xóa</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. Kết quả đánh giá &amp; Khuyến nghị khắc phục</h2>
+    <div id="metaLine" class="meta">Chưa có dữ liệu. Bấm chọn bản Demo ở góc trên hoặc dán file running-config để bắt đầu.</div>
+    <div class="score-bar" id="scoreBar" style="display:none">
+      <div class="metric"><div class="num" id="mScore">--</div><div class="lbl" id="mGrade">Score</div></div>
+      <div class="metric"><div class="num" style="color:var(--crit)" id="mCrit">0</div><div class="lbl">Critical</div></div>
+      <div class="metric"><div class="num" style="color:var(--high)" id="mHigh">0</div><div class="lbl">High</div></div>
+      <div class="metric"><div class="num" style="color:var(--med)" id="mMed">0</div><div class="lbl">Medium</div></div>
+      <div class="metric"><div class="num" style="color:var(--low)" id="mLow">0</div><div class="lbl">Low</div></div>
+      <div class="metric"><div class="num" style="color:var(--pass)" id="mPass">0</div><div class="lbl">Passed</div></div>
+    </div>
+    <div class="filters" id="filterBar" style="display:none">
+      <button class="active" onclick="setFilter('ALL', this)">Tất cả lỗi</button>
+      <button onclick="setFilter('CRITICAL', this)">Critical</button>
+      <button onclick="setFilter('HIGH', this)">High</button>
+      <button onclick="setFilter('MEDIUM', this)">Medium</button>
+      <button onclick="setFilter('LOW', this)">Low</button>
+      <button onclick="setFilter('PASS', this)">Đạt chuẩn (Pass)</button>
+    </div>
+    <div id="results"></div>
+  </section>
+</main>
+<script>
+let lastReport = null;
+let currentFilter = 'ALL';
+
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { document.getElementById('cfgInput').value = r.result; runAudit(); };
+  r.readAsText(f);
+});
+
+async function loadSample(name) {
+  const res = await fetch('/api/sample/' + encodeURIComponent(name));
+  const data = await res.json();
+  document.getElementById('cfgInput').value = data.content || '';
+  await runAudit();
+}
+
+async function runAudit() {
+  const config = document.getElementById('cfgInput').value;
+  if (!config.trim()) return alert('Vui lòng dán hoặc tải file cấu hình Cisco IOS.');
+  const res = await fetch('/api/audit', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ config })
+  });
+  lastReport = await res.json();
+  renderReport();
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('#filterBar button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderReport();
+}
+
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function renderReport() {
+  if (!lastReport) return;
+  const r = lastReport;
+  document.getElementById('scoreBar').style.display = 'grid';
+  document.getElementById('filterBar').style.display = 'flex';
+  document.getElementById('metaLine').innerHTML =
+    `Thiết bị: <strong>${esc(r.meta.hostname)}</strong> (${esc(r.meta.deviceType)}) | IOS ${esc(r.meta.version)} | ${r.meta.interfaceCount} interfaces | ${r.meta.lineCount} dòng cấu hình`;
+  const scEl = document.getElementById('mScore');
+  scEl.textContent = r.score + '/100';
+  scEl.style.color = r.score >= 85 ? 'var(--pass)' : r.score >= 60 ? 'var(--med)' : 'var(--crit)';
+  document.getElementById('mGrade').textContent = 'Hạng ' + r.grade;
+  document.getElementById('mCrit').textContent = r.counts.CRITICAL;
+  document.getElementById('mHigh').textContent = r.counts.HIGH;
+  document.getElementById('mMed').textContent = r.counts.MEDIUM;
+  document.getElementById('mLow').textContent = r.counts.LOW;
+  document.getElementById('mPass').textContent = r.counts.PASS;
+
+  const container = document.getElementById('results');
+  if (currentFilter === 'PASS') {
+    container.innerHTML = r.passed.map(p => `
+      <div class="finding PASS">
+        <div class="f-top"><strong>${esc(p.id)} · ${esc(p.title)}</strong><span class="badge b-PASS">PASS (${esc(p.cis)})</span></div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px">${esc(p.detail)}</div>
+      </div>`).join('');
+    return;
+  }
+  const list = currentFilter === 'ALL' ? r.findings : r.findings.filter(f => f.severity === currentFilter);
+  if (!list.length) {
+    container.innerHTML = '<div class="finding PASS"><strong>Không có lỗ hổng nào ở mức lọc này!</strong></div>';
+    return;
+  }
+  container.innerHTML = list.map(f => `
+    <div class="finding ${f.severity}">
+      <div class="f-top">
+        <strong>${esc(f.id)} · ${esc(f.title)}</strong>
+        <div><span class="tag">${esc(f.cis)}</span> <span class="badge b-${f.severity}">${esc(f.severity)}</span></div>
+      </div>
+      <div style="font-size:13px;color:#cbd5e1;margin-top:6px">${esc(f.detail)}</div>
+      ${f.evidence && f.evidence.length ? `<div class="ev">${esc(f.evidence.join('\n'))}</div>` : ''}
+      <pre class="cli">${esc(f.remediation)}</pre>
+    </div>`).join('');
+}
+
+async function exportHtml() {
+  const config = document.getElementById('cfgInput').value;
+  if (!config.trim()) return alert('Chưa có cấu hình để xuất.');
+  const res = await fetch('/api/export-html', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ config })
+  });
+  const blob = await res.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `NetAudit-${lastReport ? lastReport.meta.hostname : 'Report'}.html`;
+  a.click();
+}
+
+function exportJson() {
+  if (!lastReport) return alert('Hãy quét trước khi xuất JSON.');
+  const blob = new Blob([JSON.stringify(lastReport, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `NetAudit-${lastReport.meta.hostname}.json`;
+  a.click();
+}
+</script>
+</body>
+</html>

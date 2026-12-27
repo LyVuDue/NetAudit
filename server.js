@@ -1,0 +1,79 @@
+"use strict";
+
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const { auditCiscoConfig, renderHtmlReport } = require("./engine");
+
+const HOST = "127.0.0.1";
+const PORT = Number(process.env.PORT || 4101);
+const SAMPLES_DIR = path.join(__dirname, "samples");
+
+function sendJson(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(data));
+}
+
+function readBody(req, maxBytes = 2 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on("data", (c) => {
+      size += c.length;
+      if (size > maxBytes) {
+        reject(new Error("Payload too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const u = new URL(req.url, `http://${HOST}:${PORT}`);
+    if (req.method === "GET" && u.pathname === "/") {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+    }
+    if (req.method === "GET" && u.pathname === "/api/samples") {
+      const files = fs.existsSync(SAMPLES_DIR) ? fs.readdirSync(SAMPLES_DIR).filter((f) => f.endsWith(".cfg") || f.endsWith(".txt")) : [];
+      return sendJson(res, 200, { samples: files });
+    }
+    if (req.method === "GET" && u.pathname.startsWith("/api/sample/")) {
+      const name = path.basename(decodeURIComponent(u.pathname.replace("/api/sample/", "")));
+      const fp = path.join(SAMPLES_DIR, name);
+      if (!fs.existsSync(fp)) return sendJson(res, 404, { error: "Sample not found" });
+      return sendJson(res, 200, { name, content: fs.readFileSync(fp, "utf8") });
+    }
+    if (req.method === "POST" && u.pathname === "/api/audit") {
+      const body = JSON.parse(await readBody(req));
+      const report = auditCiscoConfig(body.config || "");
+      return sendJson(res, 200, report);
+    }
+    if (req.method === "POST" && u.pathname === "/api/export-html") {
+      const body = JSON.parse(await readBody(req));
+      const report = auditCiscoConfig(body.config || "");
+      const html = renderHtmlReport(report);
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Disposition": `attachment; filename="NetAudit-${report.meta.hostname}.html"`,
+      });
+      return res.end(html);
+    }
+    sendJson(res, 404, { error: "Not found" });
+  } catch (err) {
+    sendJson(res, 400, { error: err.message });
+  }
+});
+
+if (require.main === module) {
+  server.listen(PORT, HOST, () => {
+    console.log(`NetAudit Pro running at http://${HOST}:${PORT}`);
+  });
+}
+
+module.exports = { server };
