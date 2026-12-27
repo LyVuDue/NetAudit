@@ -61,6 +61,7 @@ pre.cli{background:#020617;color:#7dd3fc;padding:12px;border-radius:6px;font-fam
   <button class="tab-btn active" onclick="switchTab('audit', this)">1. Kiểm toán cấu hình</button>
   <button class="tab-btn" onclick="switchTab('script', this)">2. Script Hardening (.ios)</button>
   <button class="tab-btn" onclick="switchTab('diff', this)">3. So sánh Before vs After</button>
+  <button class="tab-btn" onclick="switchTab('fleet', this)">4. Fleet Batch Audit (Đa thiết bị)</button>
 </div>
 
 <div id="view-audit" class="view active">
@@ -130,6 +131,18 @@ pre.cli{background:#020617;color:#7dd3fc;padding:12px;border-radius:6px;font-fam
       </div>
     </div>
     <div id="diffOut" style="margin-top:16px"></div>
+  </section>
+</div>
+
+<div id="view-fleet" class="view">
+  <section class="card">
+    <h2><span>Kiểm toán hàng loạt toàn mạng (Multi-Device Fleet Compliance)</span>
+      <button class="mini primary" onclick="runFleet()">Quét thư mục thiết bị</button>
+    </h2>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <input id="fleetPath" type="text" placeholder="Để trống để quét thư mục samples/ mặc định, hoặc dán đường dẫn thư mục chứa các file .cfg..." style="flex:1;background:#020617;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-family:Consolas,monospace;font-size:13px">
+    </div>
+    <div id="fleetOut"><div class="meta">Bấm "Quét thư mục thiết bị" để chấm điểm xếp hạng đồng loạt toàn bộ Router/Switch.</div></div>
   </section>
 </div>
 
@@ -315,6 +328,31 @@ async function exportHtml() {
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement('a'); a.href = url; a.download = `NetAudit-${lastReport ? lastReport.meta.hostname : 'Report'}.html`; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function runFleet() {
+  const res = await fetch('/api/fleet', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: document.getElementById('fleetPath').value })
+  });
+  const d = await res.json();
+  if (!res.ok) return alert(d.error || 'Lỗi quét Fleet.');
+  const rows = d.devices.map(x => `
+    <div class="finding ${x.score >= 85 ? 'PASS' : x.score >= 60 ? 'MEDIUM' : 'CRITICAL'}">
+      <div class="f-top">
+        <strong>${esc(x.hostname)} <small style="color:var(--muted)">(${esc(x.file)} · ${esc(x.deviceType)})</small></strong>
+        <span class="badge ${x.score >= 85 ? 'b-PASS' : 'b-CRITICAL'}">${x.score}/100 (Grade ${esc(x.grade)})</span>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Critical: ${x.counts.CRITICAL} · High: ${x.counts.HIGH} · Medium: ${x.counts.MEDIUM} · Low: ${x.counts.LOW} · Pass: ${x.counts.PASS}</div>
+    </div>`).join('');
+  document.getElementById('fleetOut').innerHTML = `
+    <div class="score-bar" style="grid-template-columns:repeat(3,1fr)">
+      <div class="metric"><div class="num">${d.deviceCount}</div><div class="lbl">Tổng thiết bị</div></div>
+      <div class="metric"><div class="num" style="color:var(--accent)">${d.averageScore}/100</div><div class="lbl">Điểm trung bình toàn mạng</div></div>
+      <div class="metric"><div class="num" style="color:var(--crit)">${d.totalCritical}</div><div class="lbl">Tổng lỗi Critical</div></div>
+    </div>
+    ${rows}
+  `;
 }
 
 function exportJson() {

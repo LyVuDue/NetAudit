@@ -1,19 +1,24 @@
 # NetAudit — Cisco IOS/IOS-XE Configuration Security Auditor
 
-Công cụ kiểm toán bảo mật cấu hình thiết bị mạng Cisco (Router / Switch L2–L3) đối chiếu đồng thời **CIS Cisco IOS Benchmark** và **NIST SP 800-53** — viết thuần Node.js (Zero-Dependency), hỗ trợ cả **Web UI 3 Tab** và **CLI**.
+[![CI](https://github.com/LyVuDue/NetAudit/actions/workflows/ci.yml/badge.svg)](https://github.com/LyVuDue/NetAudit/actions/workflows/ci.yml)
+
+Công cụ kiểm toán ngữ cảnh cấu hình thiết bị mạng Cisco (Router / Switch L2–L3) đối chiếu đồng thời **CIS Cisco IOS Benchmark** và **NIST SP 800-53** — viết thuần Node.js (Zero-Dependency), hỗ trợ cả **Web UI 4 Tab** và **CLI / Fleet Batch Audit**.
+
+![NetAudit Architecture](docs/architecture.drawio.png)
 
 ## Tính năng chính
-- **19 tiêu chí kiểm toán thực chiến:** Management Plane (SSHv2, Telnet, `enable secret`, `exec-timeout`, VTY `access-class`, HTTP server, AAA), Layer 2 Security (DHCP Snooping, Port Security trên toàn bộ cổng access, Native VLAN, BPDU Guard, cổng bỏ trống) và L3 ACL.
-- **Ánh xạ kép CIS & NIST 800-53:** Gắn mã kiểm soát NIST (`IA-5`, `AC-17`, `AU-8`, `SC-7`, `CM-7`) và chấm điểm tuân thủ `0–100` (Hạng `A+` → `F`).
-- **Tự động sinh Script Hardening (`.ios`):** Gom toàn bộ lệnh CLI khắc phục thành kịch bản `configure terminal ... end / write memory` sẵn sàng dán vào thiết bị.
-- **So sánh cấu hình Before vs After (`/api/diff`):** Tính chênh lệch điểm, liệt kê lỗ hổng đã vá, còn tồn đọng và phát sinh mới.
-- **Xuất báo cáo HTML & JSON** phục vụ bàn giao kiểm toán.
+- **21 tiêu chí kiểm toán bảo mật & phân tích ngữ cảnh (Stateful Config Analysis):**
+  - Management Plane (SSHv2, Telnet, `enable secret`, `exec-timeout`, VTY `access-class`, HTTP server, AAA).
+  - Layer 2 Security (DHCP Snooping, Port Security trên 100% cổng access hoạt động, Native VLAN, BPDU Guard, cổng bỏ trống).
+  - **Semantic ACL Analyzer:** Phát hiện **Orphaned ACL (`L3-4.3`)** (khai báo ACL nhưng quên gắn `ip access-group`/`access-class`/NAT) và **ACL Rule Shadowing (`L3-4.4`)** (`permit ip any any` đặt phía trên làm vô hiệu hóa các dòng `deny` bên dưới).
+- **Fleet Batch Audit (`--fleet` / Tab 4):** Quét đồng loạt toàn bộ thư mục cấu hình Router/Switch, tính điểm trung bình toàn mạng và xếp hạng thiết bị rủi ro nhất.
+- **Tự động sinh Script Hardening (`.ios`) & So sánh Before/After (`/api/diff`).**
 
 ## Cách chạy
-- **Web UI:** Nhấp đúp `Mo_NetAudit.cmd` (hoặc chạy `node server.js --open` tại `http://127.0.0.1:4101`).
+- **Web UI:** Nhấp đúp `Mo_NetAudit.cmd` (hoặc `node server.js --open` tại `http://127.0.0.1:4101`).
 - **CLI:**
   ```bash
   node cli.js samples/vulnerable-switch.cfg --html report.html --fix hardening.ios
-  node cli.js samples/hardened-core.cfg --json
+  node cli.js --fleet samples/
   ```
 - **Kiểm thử tự động:** `node --test`

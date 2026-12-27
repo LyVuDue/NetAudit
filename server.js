@@ -4,7 +4,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
-const { auditCiscoConfig, renderHtmlReport, generateRemediationScript, compareConfigs } = require("./engine");
+const { auditCiscoConfig, renderHtmlReport, generateRemediationScript, compareConfigs, auditFleetDirectory } = require("./engine");
 
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.PORT || 4101);
@@ -84,6 +84,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && u.pathname === "/api/diff") {
       const body = JSON.parse((await readBody(req)) || "{}");
       return sendJson(res, 200, compareConfigs(body.before || "", body.after || ""));
+    }
+    if (req.method === "POST" && u.pathname === "/api/fleet") {
+      const body = JSON.parse((await readBody(req)) || "{}");
+      const rawDir = String(body.path || "").trim().replace(/^["']|["']$/g, "") || SAMPLES_DIR;
+      return sendJson(res, 200, auditFleetDirectory(rawDir));
     }
     if (req.method === "POST" && u.pathname === "/api/remediation-script") {
       const body = JSON.parse((await readBody(req)) || "{}");

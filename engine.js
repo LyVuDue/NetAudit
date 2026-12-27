@@ -1,5 +1,8 @@
 "use strict";
 
+const fs = require("node:fs");
+const path = require("node:path");
+
 /**
  * NetAudit — Cisco IOS / IOS-XE Configuration Security Auditor
  * Aligned with CIS Cisco IOS 15/16 Benchmark & Cisco Enterprise Hardening Guide
@@ -97,6 +100,7 @@ function auditCiscoConfig(rawText) {
     "CIS-1.9": "AC-2", "CIS-2.1": "IA-5", "CIS-2.2": "AU-8", "CIS-2.3": "AU-2",
     "CIS-2.4": "SC-7", "L2-3.1": "SC-7", "L2-3.2": "AC-3", "L2-3.3": "SC-7",
     "L2-3.4": "SC-7", "L2-3.5": "CM-7", "L3-4.1": "SC-7", "L3-4.2": "AC-6",
+    "L3-4.3": "AC-4", "L3-4.4": "AC-4",
   };
 
   const check = ({ id, cis, category, severity, title, condition, detailPass, detailFail, evidence = [], remediation }) => {
@@ -404,16 +408,97 @@ function auditCiscoConfig(rawText) {
   });
 
   if (broadPermit.length > 0) {
-    // Informational/Low reminder if broad permit ip any any exists at end of ACL
     findings.push({
       id: "L3-4.2",
       cis: "CIS 3.3.2",
+      nist: "AC-6",
       category: "Access Control & Routing",
       severity: "LOW",
       title: "Rà soát luật 'permit ip any any' ở cuối danh sách ACL",
       detail: "Phát hiện luật 'permit ip any any'. Cần bảo đảm đây là chủ đích (outbound cho phép Internet sau khi đã deny cụ thể) và không áp dụng ở chiều Inbound từ vùng không tin cậy.",
       evidence: broadPermit.map((l) => `Line ${l.lineNo}: ${l.text}`),
       remediation: "! Uu tien nguyen tac Least Privilege: chi permit dung giao thuc/cong can thiet, ket thuc bang deny ip any any log",
+    });
+  }
+
+  // --- STATEFUL ACL SEMANTIC ANALYSIS (ORPHANED ACL & RULE SHADOWING) ---
+  const aclEntriesByName = new Map();
+  for (const l of allAclLines) {
+    const m = l.text.match(/^access-list\s+(\S+)\s+(.*)$/i);
+    if (m) {
+      if (!aclEntriesByName.has(m[1])) aclEntriesByName.set(m[1], []);
+      aclEntriesByName.get(m[1]).push({ text: m[2].trim(), lineNo: l.lineNo });
+    }
+  }
+  for (const blk of parsed.acls) {
+    const m = blk.name.match(/^ip\s+access-list\s+(?:standard|extended)\s+(\S+)/i);
+    if (m) {
+      if (!aclEntriesByName.has(m[1])) aclEntriesByName.set(m[1], []);
+      for (const l of blk.lines) aclEntriesByName.get(m[1]).push(l);
+    }
+  }
+
+  if (aclEntriesByName.size > 0) {
+    const boundAcls = new Set();
+    for (const ifc of parsed.interfaces) {
+      for (const l of ifc.lines) {
+        const m = l.text.match(/^ip\s+access-group\s+(\S+)\s+(?:in|out)/i);
+        if (m) boundAcls.add(m[1]);
+      }
+    }
+    for (const blk of [...parsed.vtyBlocks, ...parsed.conBlocks]) {
+      for (const l of blk.lines) {
+        const m = l.text.match(/^access-class\s+(\S+)\s+(?:in|out)/i);
+        if (m) boundAcls.add(m[1]);
+      }
+    }
+    for (const l of parsed.globalLines) {
+      const mNat = l.text.match(/^ip\s+nat\s+inside\s+source\s+list\s+(\S+)/i);
+      if (mNat) boundAcls.add(mNat[1]);
+      const mSnmp = l.text.match(/^snmp-server\s+community\s+\S+\s+(?:RO|RW)\s+(\S+)/i);
+      if (mSnmp) boundAcls.add(mSnmp[1]);
+      const mMatch = l.text.match(/^match\s+ip\s+address\s+(\S+)/i);
+      if (mMatch) boundAcls.add(mMatch[1]);
+    }
+
+    const orphaned = Array.from(aclEntriesByName.keys()).filter((name) => !boundAcls.has(name));
+    check({
+      id: "L3-4.3",
+      cis: "CIS 3.3.3",
+      category: "Access Control & Routing",
+      severity: "HIGH",
+      title: "Đảm bảo mọi ACL đã khai báo đều được gắn vào Interface / VTY / NAT (chống Orphaned ACL)",
+      condition: orphaned.length === 0,
+      detailPass: "Tất cả các ACL đã khai báo đều được gắn đúng vị trí thực thi.",
+      detailFail: `Phát hiện ${orphaned.length} ACL mồ côi (${orphaned.join(", ")}) đã viết nhưng quên gắn ip access-group / access-class — không có hiệu lực lọc lưu lượng!`,
+      evidence: orphaned.map((n) => `ACL '${n}' chưa gắn vào bất kỳ Interface, Line VTY hay NAT nào`),
+      remediation: orphaned.map((n) => `interface <TargetInterface>\n ip access-group ${n} in`).join("\n"),
+    });
+
+    const shadowedEvidence = [];
+    for (const [aclName, rules] of aclEntriesByName.entries()) {
+      const actionable = rules.filter((r) => !/^remark\b/i.test(r.text));
+      let permitAllLine = null;
+      for (const r of actionable) {
+        if (permitAllLine && /^(?:(?:\d+\s+)?(?:deny|permit))\b/i.test(r.text)) {
+          shadowedEvidence.push(`ACL ${aclName}: Line ${r.lineNo} ('${r.text}') bị vô hiệu hóa (shadowed) bởi Line ${permitAllLine.lineNo} ('${permitAllLine.text}')`);
+        }
+        if (/^(?:\d+\s+)?permit\s+(?:ip\s+any\s+any|any)\s*$/i.test(r.text)) {
+          permitAllLine = permitAllLine || r;
+        }
+      }
+    }
+    check({
+      id: "L3-4.4",
+      cis: "CIS 3.3.4",
+      category: "Access Control & Routing",
+      severity: "CRITICAL",
+      title: "Không để luật 'permit any' che khuất các luật 'deny' phía sau (ACL Shadowing)",
+      condition: shadowedEvidence.length === 0,
+      detailPass: "Thứ tự ưu tiên các dòng luật ACL hợp lệ, không có luật bị che khuất (shadowed).",
+      detailFail: "Phát hiện lỗi nghiêm trọng ACL Shadowing: dòng 'permit ip any any' đặt phía trên làm vô hiệu hóa hoàn toàn các dòng 'deny' bên dưới!",
+      evidence: shadowedEvidence,
+      remediation: "! Sap xep lai thu tu ACL: dat cac dong 'deny' cu the len dau, 'permit' o cuoi danh sach",
     });
   }
 
@@ -544,4 +629,39 @@ function compareConfigs(beforeRaw, afterRaw) {
   };
 }
 
-module.exports = { parseIosConfig, auditCiscoConfig, renderHtmlReport, generateRemediationScript, compareConfigs };
+function auditFleetDirectory(dirPath) {
+  const root = path.resolve(dirPath);
+  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+    throw new Error(`Thư mục Fleet không hợp lệ: ${root}`);
+  }
+  const files = fs.readdirSync(root).filter((f) => /\.(cfg|conf|txt|ios)$/i.test(f));
+  const devices = files.map((file) => {
+    const r = auditCiscoConfig(fs.readFileSync(path.join(root, file), "utf8"));
+    return {
+      file,
+      hostname: r.meta.hostname,
+      deviceType: r.meta.deviceType,
+      version: r.meta.version,
+      score: r.score,
+      grade: r.grade,
+      counts: r.counts,
+      findingCount: r.findings.length,
+    };
+  }).sort((a, b) => a.score - b.score);
+
+  const avgScore = devices.length
+    ? Math.round(devices.reduce((s, d) => s + d.score, 0) / devices.length)
+    : 0;
+  const totalCritical = devices.reduce((s, d) => s + (d.counts.CRITICAL || 0), 0);
+
+  return {
+    directory: root,
+    auditedAt: new Date().toISOString(),
+    deviceCount: devices.length,
+    averageScore: avgScore,
+    totalCritical,
+    devices,
+  };
+}
+
+module.exports = { parseIosConfig, auditCiscoConfig, renderHtmlReport, generateRemediationScript, compareConfigs, auditFleetDirectory };

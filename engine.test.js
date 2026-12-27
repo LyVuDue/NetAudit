@@ -4,8 +4,24 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
-const { auditCiscoConfig, renderHtmlReport, generateRemediationScript, compareConfigs } = require("./engine");
+const { auditCiscoConfig, renderHtmlReport, generateRemediationScript, compareConfigs, auditFleetDirectory } = require("./engine");
 const { safeFilename } = require("./server");
+
+test("detects Orphaned ACL (L3-4.3), ACL Shadowing (L3-4.4), and audits multi-device Fleet directory", () => {
+  const shadowedCfg = [
+    "hostname R-EDGE",
+    "access-list 110 permit ip any any",
+    "access-list 110 deny tcp any any eq 23",
+  ].join("\n");
+  const r = auditCiscoConfig(shadowedCfg);
+  const ids = new Set(r.findings.map((f) => f.id));
+  assert.ok(ids.has("L3-4.3"), "Must flag unbound Orphaned ACL 110");
+  assert.ok(ids.has("L3-4.4"), "Must flag shadowed deny rule below permit ip any any");
+
+  const fleet = auditFleetDirectory(path.join(__dirname, "samples"));
+  assert.equal(fleet.deviceCount, 2);
+  assert.ok(fleet.averageScore >= 40 && fleet.averageScore <= 60);
+});
 
 test("generateRemediationScript builds ready-to-apply IOS hardening script and compareConfigs tracks improvements", () => {
   const vuln = fs.readFileSync(path.join(__dirname, "samples", "vulnerable-switch.cfg"), "utf8");
