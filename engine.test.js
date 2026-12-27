@@ -48,6 +48,16 @@ test("CIS-1.6 accepts valid single-argument exec-timeout and 0 30 seconds", () =
   assert.ok(report.passed.some((p) => p.id === "CIS-1.6"));
 });
 
+test("multi-line banner body text is not misparsed as active IOS commands", () => {
+  const base = fs.readFileSync(path.join(__dirname, "samples", "hardened-core.cfg"), "utf8");
+  const withTrickyBanner = base.replace(
+    "CANH BAO: He thong noi bo congty.ute. Truy cap trai phep bi nghiem cam!",
+    "enable password weak\nsnmp-server community public RO\nip http server"
+  );
+  const report = auditCiscoConfig(withTrickyBanner);
+  assert.equal(report.score, 100);
+});
+
 test("Vulnerable switch scores low and detects Critical/High findings", () => {
   const cfg = fs.readFileSync(path.join(__dirname, "samples", "vulnerable-switch.cfg"), "utf8");
   const report = auditCiscoConfig(cfg);

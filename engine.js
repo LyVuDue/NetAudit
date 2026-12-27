@@ -29,6 +29,7 @@ function parseIosConfig(rawText) {
   let version = "Unknown";
 
   let currentSection = null; // { type, name, lines }
+  let bannerEndToken = null;
 
   const flush = () => {
     if (!currentSection) return;
@@ -42,6 +43,12 @@ function parseIosConfig(rawText) {
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i];
     const trimmed = raw.trim();
+
+    if (bannerEndToken !== null) {
+      if (trimmed.includes(bannerEndToken)) bannerEndToken = null;
+      continue;
+    }
+
     if (!trimmed || trimmed === "!") {
       if (trimmed === "!") flush();
       continue;
@@ -50,6 +57,14 @@ function parseIosConfig(rawText) {
     const isIndented = /^\s+/.test(raw);
     if (!isIndented) {
       flush();
+      const bannerM = trimmed.match(/^banner\s+(?:motd|login|exec)\s+(\^C|\S)/i);
+      if (bannerM) {
+        globalLines.push({ text: trimmed, lineNo: i + 1 });
+        const tok = bannerM[1];
+        const rest = trimmed.slice(bannerM[0].length);
+        if (!rest.includes(tok)) bannerEndToken = tok;
+        continue;
+      }
       const hostM = trimmed.match(/^hostname\s+(\S+)/i);
       if (hostM) hostname = hostM[1];
       const verM = trimmed.match(/^version\s+(\S+)/i);
