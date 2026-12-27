@@ -104,7 +104,7 @@ pre.cli{background:#020617;color:#7dd3fc;padding:12px;border-radius:6px;font-fam
   <section class="card">
     <h2><span>Bộ lệnh Cisco IOS Hardening tự động (Ready-to-Paste)</span>
       <span style="display:flex;gap:8px">
-        <button class="mini" onclick="copyFullScript()">Sao chép toàn bộ</button>
+        <button class="mini" onclick="copyFullScript(this)">Sao chép toàn bộ</button>
         <button class="mini primary" onclick="downloadScript()">Tải file .ios</button>
       </span>
     </h2>
@@ -265,9 +265,9 @@ function copyFindingCli(btn) {
   if (item) copyText(item.remediation, btn);
 }
 
-function copyFullScript() {
+function copyFullScript(btn) {
   if (!lastReport || !lastReport.remediationScript) return alert('Hãy chạy kiểm toán ở Tab 1 trước.');
-  navigator.clipboard.writeText(lastReport.remediationScript).then(() => alert('Đã sao chép toàn bộ kịch bản hardening IOS!'));
+  copyText(lastReport.remediationScript, btn);
 }
 
 async function downloadScript() {
@@ -304,10 +304,11 @@ async function runDiff() {
   const d = await res.json();
   if (!res.ok) return alert(d.error || 'Lỗi so sánh.');
   const deltaColor = d.scoreDelta >= 0 ? 'var(--pass)' : 'var(--crit)';
+  const scoreCol = (s) => s >= 85 ? 'var(--pass)' : s >= 60 ? 'var(--med)' : 'var(--crit)';
   document.getElementById('diffOut').innerHTML = `
     <div class="score-bar" style="grid-template-columns:repeat(4,1fr)">
-      <div class="metric"><div class="num" style="color:var(--crit)">${d.before.score}/100</div><div class="lbl">Before (${esc(d.before.grade)})</div></div>
-      <div class="metric"><div class="num" style="color:var(--pass)">${d.after.score}/100</div><div class="lbl">After (${esc(d.after.grade)})</div></div>
+      <div class="metric"><div class="num" style="color:${scoreCol(d.before.score)}">${d.before.score}/100</div><div class="lbl">Before (${esc(d.before.grade)})</div></div>
+      <div class="metric"><div class="num" style="color:${scoreCol(d.after.score)}">${d.after.score}/100</div><div class="lbl">After (${esc(d.after.grade)})</div></div>
       <div class="metric"><div class="num" style="color:${deltaColor}">${d.scoreDelta >= 0 ? '+' : ''}${d.scoreDelta}</div><div class="lbl">Chênh lệch điểm</div></div>
       <div class="metric"><div class="num" style="color:var(--accent)">${d.fixed.length}</div><div class="lbl">Lỗ hổng đã vá</div></div>
     </div>
@@ -341,7 +342,7 @@ async function runFleet() {
     <div class="finding ${x.score >= 85 ? 'PASS' : x.score >= 60 ? 'MEDIUM' : 'CRITICAL'}">
       <div class="f-top">
         <strong>${esc(x.hostname)} <small style="color:var(--muted)">(${esc(x.file)} · ${esc(x.deviceType)})</small></strong>
-        <span class="badge ${x.score >= 85 ? 'b-PASS' : 'b-CRITICAL'}">${x.score}/100 (Grade ${esc(x.grade)})</span>
+        <span class="badge ${x.score >= 85 ? 'b-PASS' : x.score >= 60 ? 'b-MEDIUM' : 'b-CRITICAL'}">${x.score}/100 (Grade ${esc(x.grade)})</span>
       </div>
       <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Critical: ${x.counts.CRITICAL} · High: ${x.counts.HIGH} · Medium: ${x.counts.MEDIUM} · Low: ${x.counts.LOW} · Pass: ${x.counts.PASS}</div>
     </div>`).join('');

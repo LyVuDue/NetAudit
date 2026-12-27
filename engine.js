@@ -572,7 +572,7 @@ function renderHtmlReport(report) {
   const rows = report.findings
     .map(
       (f) => `<tr>
-      <td><strong>${esc(f.id)}</strong><br><small>${esc(f.cis)}</small></td>
+      <td><strong>${esc(f.id)}</strong><br><small>${esc(f.cis)} · NIST ${esc(f.nist || "CM-6")}</small></td>
       <td>${badge(f.severity)}</td>
       <td><strong>${esc(f.title)}</strong><br><span style="color:#475569">${esc(f.detail)}</span>${
         f.evidence && f.evidence.length ? `<pre style="background:#f1f5f9;padding:6px;font-size:11px;margin:6px 0 0">${esc(f.evidence.join("\n"))}</pre>` : ""
