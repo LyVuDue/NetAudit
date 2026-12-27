@@ -34,7 +34,7 @@ function main() {
   if (asJson) {
     console.log(JSON.stringify(report, null, 2));
   } else {
-    console.log(`\n=== NetAudit Pro — ${report.meta.hostname} (${report.meta.deviceType}) ===`);
+    console.log(`\n=== NetAudit — ${report.meta.hostname} (${report.meta.deviceType}) ===`);
     console.log(`Score: ${report.score}/100 (Grade ${report.grade}) | Critical: ${report.counts.CRITICAL}, High: ${report.counts.HIGH}, Medium: ${report.counts.MEDIUM}, Low: ${report.counts.LOW}, Pass: ${report.counts.PASS}`);
     for (const f of report.findings) {
       console.log(`  [${f.severity}] ${f.id} (${f.cis}): ${f.title}`);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NetAudit Pro — Cisco IOS Security Auditor</title>
+<title>NetAudit — Cisco IOS Security Auditor</title>
 <style>
 :root{--bg:#0b1120;--panel:#111827;--panel2:#1e293b;--border:#293548;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--crit:#ef4444;--high:#f97316;--med:#eab308;--low:#3b82f6;--pass:#22c55e}
 *{box-sizing:border-box}
@@ -44,7 +44,7 @@ pre.cli{background:#020617;color:#7dd3fc;padding:10px;border-radius:6px;font-fam
 </head>
 <body>
 <header>
-  <h1>NetAudit Pro <span class="tag">CIS IOS Benchmark Auditor</span></h1>
+  <h1>NetAudit <span class="tag">CIS IOS Benchmark Auditor</span></h1>
   <div class="btn-row" style="margin:0">
     <button onclick="loadSample('vulnerable-switch.cfg')">Demo: Switch có lỗ hổng</button>
     <button onclick="loadSample('hardened-core.cfg')">Demo: CORE đã Hardening</button>
@@ -88,6 +88,13 @@ pre.cli{background:#020617;color:#7dd3fc;padding:10px;border-radius:6px;font-fam
 <script>
 let lastReport = null;
 let currentFilter = 'ALL';
+
+if (location.protocol === 'file:') {
+  const warn = document.createElement('div');
+  warn.style.cssText = 'background:#451a03;color:#fde68a;border:1px solid #d97706;padding:10px 16px;margin:12px 20px 0;border-radius:8px;font-size:13px';
+  warn.innerHTML = '<strong>Lưu ý:</strong> Bạn đang mở trực tiếp file HTML. Hãy nhấp đúp <code>Mo_NetAudit.cmd</code> (hoặc chạy <code>node server.js</code>) để khởi động máy chủ cục bộ.';
+  document.body.insertBefore(warn, document.querySelector('main'));
+}
 
 document.getElementById('fileInput').addEventListener('change', (e) => {
   const f = e.target.files[0];

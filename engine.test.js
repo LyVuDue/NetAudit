@@ -5,6 +5,12 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { auditCiscoConfig, renderHtmlReport } = require("./engine");
+const { safeFilename } = require("./server");
+
+test("safeFilename prevents HTTP header injection in Content-Disposition", () => {
+  assert.equal(safeFilename('SW-1"\r\nX-Evil: 1'), "SW-1___X-Evil__1");
+  assert.equal(safeFilename("CORE-R1.ute"), "CORE-R1.ute");
+});
 
 test("Vulnerable switch scores low and detects Critical/High findings", () => {
   const cfg = fs.readFileSync(path.join(__dirname, "samples", "vulnerable-switch.cfg"), "utf8");

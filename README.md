@@ -1,4 +1,4 @@
-# NetAudit Pro — Cisco IOS/IOS-XE Configuration Security Auditor
+# NetAudit — Cisco IOS/IOS-XE Configuration Security Auditor
 
 Công cụ kiểm toán bảo mật cấu hình thiết bị mạng Cisco (Router / Switch L2–L3) dựa trên **CIS Cisco IOS Benchmark** — viết thuần Node.js (Zero-Dependency), hỗ trợ cả **Web UI** lẫn **CLI** (CI/CD).
 

@@ -1,5 +1,5 @@
 @echo off
+title NetAudit (127.0.0.1:4101)
 cd /d "%~dp0"
-start "" http://127.0.0.1:4101
-node server.js
+node server.js --open
 pause
