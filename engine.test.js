@@ -10,7 +10,7 @@ const { safeFilename } = require("./server");
 test("detects Orphaned ACL (L3-4.3), ACL Shadowing (L3-4.4), and audits multi-device Fleet directory", () => {
   const shadowedCfg = [
     "hostname R-EDGE",
-    "access-list 110 permit ip any any",
+    "access-list 110 permit ip any any log",
     "access-list 110 deny tcp any any eq 23",
   ].join("\n");
   const r = auditCiscoConfig(shadowedCfg);

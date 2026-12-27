@@ -392,7 +392,16 @@ function auditCiscoConfig(rawText) {
   }
 
   // --- L3 / ACL SECURITY ---
-  const broadPermit = findGlobal(parsed, /^access-list\s+\d+\s+permit\s+ip\s+any\s+any$/i);
+  const broadPermitGlobal = findGlobal(parsed, /^access-list\s+\d+\s+permit\s+ip\s+any\s+any(?:\s+log(?:-input)?)?$/i);
+  const broadPermitNamed = [];
+  for (const blk of parsed.acls) {
+    for (const l of blk.lines) {
+      if (/^(?:\d+\s+)?permit\s+ip\s+any\s+any(?:\s+log(?:-input)?)?$/i.test(l.text)) {
+        broadPermitNamed.push({ text: `${blk.name} -> ${l.text}`, lineNo: l.lineNo });
+      }
+    }
+  }
+  const broadPermit = [...broadPermitGlobal, ...broadPermitNamed];
   const allAclLines = parsed.globalLines.filter((l) => /^access-list\s+/i.test(l.text));
   const hasAnyAcl = allAclLines.length > 0 || parsed.acls.length > 0;
   check({
@@ -483,7 +492,7 @@ function auditCiscoConfig(rawText) {
         if (permitAllLine && /^(?:(?:\d+\s+)?(?:deny|permit))\b/i.test(r.text)) {
           shadowedEvidence.push(`ACL ${aclName}: Line ${r.lineNo} ('${r.text}') bị vô hiệu hóa (shadowed) bởi Line ${permitAllLine.lineNo} ('${permitAllLine.text}')`);
         }
-        if (/^(?:\d+\s+)?permit\s+(?:ip\s+any\s+any|any)\s*$/i.test(r.text)) {
+        if (/^(?:\d+\s+)?permit\s+(?:ip\s+any\s+any|any)(?:\s+log(?:-input)?)?\s*$/i.test(r.text)) {
           permitAllLine = permitAllLine || r;
         }
       }
